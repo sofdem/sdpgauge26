@@ -149,10 +149,16 @@ def lbathalftimesdp(dirname, limittime=-1, withsdp=True):
                 it -= 1
             if it >= 0:
                 best[idx]["res"][template] = {k: df.loc[it, k] for k in ("lb", "gc", "cpu")} | {"it": it}
-            lastlb = df.iloc[-1]["lb"]
+
+            if not withsdp:
+                lastrow = -1 if df.iloc[-1]["cpu"] <= 1800 - df.loc[0, "cpub"] else -2
+                assert df.iloc[lastrow]["cpu"] <= 1800 - df.loc[0, "cpub"]
+                print(df.iloc[lastrow]["cpu"]+df.loc[0, "cpub"])
+                lastlb = df.iloc[lastrow]["lb"]
+                if lastlb > best[idx]["bestlb"]:
+                    best[idx]["bestlb"] = lastlb
+
             firstlb = df.loc[0, "lb"]
-            if lastlb > best[idx]["bestlb"]:
-                best[idx]["bestlb"] = lastlb
             if "lp0" not in best[idx].keys() and template.startswith("LP"):
                 best[idx]["lp0"] = firstlb
     return best
@@ -234,7 +240,7 @@ def printgclatex4(best, modes, t, digit=1):
 if __name__ == "__main__":
 
     modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S", "SOC-EIG-1", "SOC-EIG-0", "SOC-FROB-0", "SOC-FROB-S")
-    printgclatex4(lbathalftimesdp(Path(OUTDIR / "spca_large_k=10_260526"), limittime=1800, withsdp=False), modes, 1800)
+    printgclatex4(lbathalftimesdp(Path(OUTDIR / "spca_large_k=10_260526"), limittime=60, withsdp=False), modes, 60)
 
     # modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S", "SOC-EIG-1", "SOC-EIG-0", "SOC-FROB-0", "SOC-FROB-S")
     # printgclatex4(lbathalftimesdp(Path("OUTDIR / "spca_small_k=10_260504-1117"), limittime=-2, withsdp=True), modes, -2)
