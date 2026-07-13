@@ -23,11 +23,23 @@ def sdp_mosek(model: mk.Model, snmcabt: tuple, mode: str):
     """
     s, n, m, c, a, b, t, l, u = si.check_sdpinstance(snmcabt)
 
+    # see modeling advice: https://groups.google.com/g/mosek/c/sqzXHMVrqHQ
+    # @todo the nonsymmetric model with only constraints on the upper triangle part
+
     x = model.variable("x", mk.Domain.inPSDCone(n))
     if l > -si.MAXINT:
-        model.constraint("lb", x,  mk.Domain.greaterThan(l))
-    if u < si.MAXINT:
-        model.constraint("ub", x,  mk.Domain.lessThan(u))
+        if u < si.MAXINT:
+            model.constraint("bnds", x, mk.Domain.inRange(l, u))
+        else:
+            model.constraint("lb", x, mk.Domain.greaterThan(l))
+    elif u < si.MAXINT:
+        model.constraint("ub", x, mk.Domain.lessThan(u))
+
+    # x = model.variable("x", [n, n], mk.Domain.inRange(l, u)) if l > -si.MAXINT and u < si.MAXINT \
+    #     else model.variable("x", [n, n], mk.Domain.greaterThan(l)) if l > -si.MAXINT \
+    #     else model.variable("x", [n, n], mk.Domain.lessThan(u)) if u < si.MAXINT \
+    #     else model.variable("x", [n, n])
+    # model.constraint("psd", x, mk.Domain.inPSDCone())
 
     if t >= 0:
         if s.startswith("PCA"):
