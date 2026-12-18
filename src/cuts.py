@@ -99,7 +99,7 @@ def gaugecuts(xrel: np.array, xvar: dict, eigtol, ranks: list, norm: int) -> (fl
 
     for k in ranks:
         if k == 'S':
-            lnegidx = np.nonzero(eigvals < lmin * 9 / 10)[0]
+            lnegidx = np.nonzero(eigvals < lmin * 0.75)[0]
         elif k > 0:
             if len(cuts) > 1 and len(lnegidx) < k:  # cut has already been generated
                 continue
@@ -107,6 +107,42 @@ def gaugecuts(xrel: np.array, xvar: dict, eigtol, ranks: list, norm: int) -> (fl
 
         # print(eigvals[lnegidx])
         s, violation = solvegaugeseparation(eigvecs, eigvals, lnegidx, norm)
+        cuts.append(2 * gp.quicksum(s[i, j] * xvar[i, j] for j in range(n) for i in range(j))
+                    + gp.quicksum(s[i, i] * xvar[i, i] for i in range(n)))
+
+        if density == -1:
+            depth = violation
+            density = np.count_nonzero(abs(s) > eigtol) / (n * n)
+
+    return lmin, depth, density, len(lnegidx), cuts
+
+
+def alleigencuts(xrel: np.array, xvar: dict, eigtol) -> (float, float, float, int, list):
+    """
+    generate one eigencut for every negative eigenvalue
+    get a list of solutions S (optimal separator) and values g (optimal violation)
+
+    :param xrel: the current relaxed symmetric solution matrix represented as an UPPER triangular matrix
+    :param xvar: the gurobi variable matrix
+    :param eigtol: eigenvalue tolerance
+    :return: the minimum eigenvalue of xrel,
+             the violation and the density of the first generated cut,
+             the number of cuts,
+             and the list of gauge cuts <S,X> as gurobi linear expressions
+    """
+    n = xrel.shape[0]
+    eigvals, eigvecs = np.linalg.eigh(xrel, UPLO='U')  # sp.eigh(xrel, lower=False)  # upper triangle of xrel
+    lmin = eigvals[0]
+    if lmin > -eigtol:
+        return lmin, 0, 0, 0, []
+    lnegidx = np.nonzero(eigvals < -eigtol)[0]
+    cuts = []
+    depth = 1
+    density = -1
+
+    norm = 0
+    for i in lnegidx:
+        s, violation = solvegaugeseparation(eigvecs, eigvals, [i], norm)
         cuts.append(2 * gp.quicksum(s[i, j] * xvar[i, j] for j in range(n) for i in range(j))
                     + gp.quicksum(s[i, i] * xvar[i, i] for i in range(n)))
 
@@ -282,6 +318,8 @@ def parsecutmode(mode: str):
         # one specified rand
         elif ranks.startswith('S'):
             cutranks = ['S']
+        elif ranks.startswith('A'):
+            cutranks = ['A']
         else:
             cutranks = [int(ranks)]
 
@@ -345,7 +383,9 @@ def cutgen(sdpinst, mode: str = "SOC-PROJ", verbose: bool = False, maxit=-1, max
                     sol[i, j] = sol[j, i] = xvar[i, j].x
 
             ranks = [random.choice(cutranks)] if cutrand else cutranks
-            lmin, depth, density, lnb, cutlist = gaugecuts(sol, xvar, eigtol, ranks, cutnorm)
+            lmin, depth, density, lnb, cutlist = gaugecuts(sol, xvar, eigtol, ranks, cutnorm) if ranks[0] != 'A' \
+                                                 else alleigencuts(sol, xvar, eigtol)
+
             # if not issoc:
             #    nsoccuts += soclincut(n, sol, xvar, model, 1e-2, 20)
             trace[it] = {

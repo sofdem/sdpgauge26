@@ -11,14 +11,15 @@ import gzip
 
 BASEDIR: Path = Path("../input/")
 BOXQP_DIR: Path = BASEDIR / "boxqp"
-BOXQPNEW_DIR: Path = BASEDIR / "boxqp" / "newsmall"
 SPCA_DIR: Path = BASEDIR / "spca"
 
 OUTDIR: Path = Path("../output/")
 OUTDIR.mkdir(parents=True, exist_ok=True)
 
 spca = {"small": ("pitprops_13", "wine_13", "ionosphere_34", "lung_54", "geography_68", "communities_101"),
-        "large": ("arrhythmia_257", "voice_310", "gait_320", "gastro_466", "parkinson_754", "micromass_1139")}
+        "large": ("arrhythmia_257", "voice_310", "gait_320", "gastro_466", "parkinson_754", "micromass_1139"),
+        "larger": ("gait_320", "gastro_466"),
+        "largest": ("parkinson_754", "micromass_1139")}
 spcamp = {"large": ["arrhythmia_257", "arrhythmia_274", "gastro_466"]}
 boxqpf = {
     "smallest": {30: [25, 50, 75, 100]},
@@ -37,8 +38,7 @@ def spca_select(size="small") -> list[Path]:
 
 def boxqpfile(n, d, i, newsmall=False) -> Path:
     fname = f"spar{str(n).rjust(3, '0')}-{str(d).rjust(3, '0')}-{i}.in"
-    dirname = BOXQPNEW_DIR if newsmall else BOXQP_DIR
-    return Path(dirname / fname)
+    return Path(BOXQP_DIR / fname)
 
 
 def qp_select(size="small", suf="123") -> list[Path]:
@@ -64,11 +64,12 @@ def load_csv_as_sigma(path: Path) -> np.ndarray:
 
 
 def parsebench(collection: str):
-    size = next((k for k in ("smallest", "small", "largest", "larger", "large") if k in collection.lower()), "all")
+    size = next((k for k in ("smallest", "small", "largest", "larger", "large","unique") if k in collection.lower()), "all")
 
     if collection.startswith("BOXQP"):
         suf = collection.lower().split('_')[-1]
-        return qp_select(size, suf) if suf.isnumeric() else qp_select(size)
+        return [Path(BOXQP_DIR / f"spar{suf}.in")] if size == "unique" \
+            else qp_select(size, suf) if suf.isnumeric() else qp_select(size)
 
     if collection.startswith("SPCA"):
         return spca_select(size)

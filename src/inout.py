@@ -42,7 +42,7 @@ def gen_sdp_from_pca(c: np.ndarray, k: int):
     """ generate a PCA instance min <-c,x>: tr(x)=1, l1(x) <= k """
     s = f"PCA{k}"
     n = c.shape[0]
-    c = c # * (-1.0)
+    c = c * (-1.0)
     return s, n, 0, c, None, None, k
 
 
@@ -89,7 +89,3 @@ def spca(name, k=10):
 
 def boxqp(name):
     return readsdp(gm.BOXQP_DIR / f"spar{name}.in", "BOXQP")
-
-
-def boxqpnew(name):
-    return readsdp(gm.BOXQP_DIR / "newsmall" / f"spar{name}.in", "BOXQP")

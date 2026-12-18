@@ -233,13 +233,17 @@ if __name__ == "__main__":
     # S = the negative eigenvalues between lmin (the smallest one) and lmin/2
 
     # modes = ("LP-EIG-1", "LP-FROB-0", "LP-FROB-S", "SOC-EIG-1", "SOC-FROB-0")
-    # name = "arrhythmia_274"
-    # testinst(si.spca(name, k=10), name, modes=modes, maxit=-1, maxcpu=50, eigtol=1e-6, graphics=1)
+    # modes = ("LP-EIG-A", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S")
+    # modes = ["LP-EIG-1", "LP-EIG-A", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S"] #, "SOC-EIG-1", "SOC-FROB-0"]
+    modes = ["LP-EIG-A"]
+    #name = "parkinson_754"
+    #testinst(si.spca(name, k=10), name, modes=modes, maxit=-1, maxcpu=200, eigtol=1e-6, graphics=1)
 
-    # name = "030-100-1"
-    # testinst(si.boxqpnew(name), name, modes=modes, maxit=-1, maxcpu=-2, eigtol=1e-4, graphics=1)
+    name = "250-100-1"
+    # testinst(si.boxqp(name), name, modes=modes, maxit=-1, maxcpu=1800, eigtol=1e-6, graphics=2)
 
-    modes = ["SOC-EIG-0"]
-    testbench("SPCA_large_K=10", modes=modes, maxit=-1, maxcpu=1800, eigtol=1e-6, graphics=2)
-    # testbench("BOXQP_largest_3", modes=modes, maxit=-1, maxcpu=1800, eigtol=1e-6, graphics=2)
+    # modes = ["SOC-EIG-0"]
+    # testbench("SPCA_largest_K=10", modes=modes, maxit=-1, maxcpu=1800, eigtol=1e-6, graphics=2)
+    # testbench("BOXQP_largest", modes=modes, maxit=-1, maxcpu=1800, eigtol=1e-6, graphics=2)
     # testbench("BOXQP_smallest", modes=modes, maxit=-1, maxcpu=60, eigtol=1e-6, graphics=2)
+    testbench(f"BOXQP_unique_{name}", modes=modes, maxit=-1, maxcpu=10800, eigtol=1e-6, graphics=2)

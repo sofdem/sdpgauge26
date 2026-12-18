@@ -136,9 +136,10 @@ def lbathalftimesdp(dirname, limittime=-1, withsdp=True):
             template = f.stem.split("_")[-1]
             if template == "SDP":
                 continue
-            df = pd.read_csv(f, dtype={"cpub": float, "cpu": float, "lb": float})
+            df = pd.read_csv(f, dtype={"cpu0": float, "cpub": float, "cpu": float, "lb": float})
             t = sdptime if limittime == -1 else sdptime/2 if limittime == -2 else limittime
             cpu = t - df.loc[0, "cpub"]
+            ### cpu = t + df.loc[0, "cpuit"]
             best[idx]["maxcpu"] = t
             closest = df.iloc[(df['cpu']-cpu).abs().argsort()[:1]]
             it = closest.iloc[0].name
@@ -228,6 +229,7 @@ def printgclatex4(best, modes, t, digit=1):
         maxgc = max(gcs.values())
         for k in modes:
             if k in gcs:
+                # print(f"{b["res"][k]["lb"]} {b["lp0"]} {b["bestlb"]} {gcs[k]}")
                 gc = gcs[k]
                 res[k] = str(gc) if gc < maxgc else f"{{\\bf {gc}}}"
             else:
@@ -237,16 +239,38 @@ def printgclatex4(best, modes, t, digit=1):
         print(s)
 
 
+def gcratio(b, k, digit):
+    return (b["res"][k]["lb"] - b["lp0"]) / (b["bestlb"] - b["lp0"])
+
+
+def printgclatexboxqp(best, modes, n, t, digit=1):
+    print(modes)
+    for d in (25, 50, 75, 100):
+        s = f"{n} &{d} &{3} "
+        res = {}
+        gcs = {k: sum(gcratio(best[(n, d, i)], k, digit) for i in (1, 2, 3))/3 for k in modes}
+        maxgc = max(gcs.values())
+        for k in modes:
+            gc = round(100 * gcs[k], digit)
+            res[k] = str(gc) if gcs[k] < maxgc else f"{{\\bf {gc}}}"
+        s += f"&{t:.0f} &"
+        s += ' &'.join(r for r in res.values()) + "\\\\"
+        print(s)
+
+
 if __name__ == "__main__":
 
-    modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S", "SOC-EIG-1", "SOC-EIG-0", "SOC-FROB-0", "SOC-FROB-S")
-    printgclatex4(lbathalftimesdp(Path(OUTDIR / "spca_large_k=10_260526"), limittime=60, withsdp=False), modes, 60)
+    # modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S", "SOC-EIG-1", "SOC-EIG-0", "SOC-FROB-0", "SOC-FROB-S")
+    modes = ("LP-EIG-1", "LP-EIG-A", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S")
+    # modes = ("LP-EIG-1", "LP-EIG-A", "LP-FROB-0")
+
+    #printgclatex4(lbathalftimesdp(Path(OUTDIR / "spca_largest_k=10_261214-1355"), limittime=30, withsdp=False), modes, 30)
 
     # modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-FROB-S", "SOC-EIG-1", "SOC-EIG-0", "SOC-FROB-0", "SOC-FROB-S")
     # printgclatex4(lbathalftimesdp(Path("OUTDIR / "spca_small_k=10_260504-1117"), limittime=-2, withsdp=True), modes, -2)
 
     # modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-EIG-S", "LP-FROB-S", "SOC-EIG-1", "SOC-EIG-0", "SOC-FROB-0")
-    # printgclatex(lbathalftimesdp(Path("OUTDIR / "boxqp_smallest_260422-1747"), limittime=-1), modes)
+    printgclatexboxqp(lbathalftimesdp(Path(OUTDIR / "boxqp_largest_261210"), limittime=30, withsdp=False), modes, 250, 30)
 
     # modes = ("LP-EIG-1", "LP-EIG-0", "LP-FROB-0", "LP-EIG-S", "SOC-EIG-1", "SOC-FROB-0")
     # printgclatex2(lbathalftimesdp(Path("OUTDIR / "boxqp_small_260422-1911"), limittime=-1), modes)
